@@ -7,10 +7,10 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/Nub/bevy_locomotion"
 
 [dependencies]
-bevy = "0.19"
+bevy = "0.20"
 rand = "0.8"
-avian3d = "0.7"
-bevy_enhanced_input = "0.26"
+avian3d = "0.8"
+bevy_enhanced_input = "0.27"
 
 [[example]]
 name = "gymnasium"
