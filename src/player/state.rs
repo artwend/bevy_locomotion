@@ -182,6 +182,7 @@ pub struct Grounded;
 
 /// Ground surface normal (set when grounded)
 #[derive(Component)]
+#[component(storage = "SparseSet")]
 pub struct GroundNormal(pub Vec3);
 
 /// A component containing information about the current collisions for a character controller.

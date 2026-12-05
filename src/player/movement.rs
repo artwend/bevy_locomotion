@@ -193,9 +193,9 @@ pub fn air_movement(
 /// exactly `gravity · dt`, as it always was.
 pub fn apply_gravity(
     mut query: Query<
-        (&mut LinearVelocity, &PlayerConfig),
+        (&mut LinearVelocity, &CharacterMovementSettings),
         (
-            With<Player>,
+            With<CharacterController>,
             Without<Grounded>,
             Without<LedgeGrabbing>,
             Without<LedgeClimbing>,
@@ -225,7 +225,7 @@ pub fn apply_gravity(
 /// A rise outside the apex band is left at 1.0 on purpose: the height a jump
 /// reaches is the level designer's number, and re-scaling the climb changes
 /// every gap in the level. The asymmetry belongs in the *return*.
-pub fn gravity_scale(config: &PlayerConfig, vertical_speed: f32) -> f32 {
+pub fn gravity_scale(config: &CharacterMovementSettings, vertical_speed: f32) -> f32 {
     let speed = vertical_speed.abs();
     if speed <= config.gravity_shape_epsilon {
         1.0
@@ -277,7 +277,7 @@ fn snap_to_ground(
     spatial_query: &SpatialQuery,
     transform: &Transform,
     collider: &Collider,
-    config: &PlayerConfig,
+    config: &CharacterMovementSettings,
 ) -> Option<Vec3> {
     if config.ground_snap_distance <= 0.0 {
         return None;
@@ -312,10 +312,6 @@ fn snap_to_ground(
 
 /// Performs move-and-slide, following the ground surface when grounded
 pub fn apply_velocity(
-    // mut query: Query<
-    //     (&mut LinearVelocity, &CharacterMovementSettings, &mut LinearVelocity, ),
-    //     With<CharacterController>,
-    // >,
     mut query: Query<
         (
             Entity,

@@ -19,11 +19,37 @@ use super::state::*;
 use super::stepup::*;
 use crate::camera::{CameraConfig, CameraPitch, CameraYaw, FpsCamera, PitchAngle};
 
+/// Ordered phases of a locomotion step in [`FixedUpdate`].
+///
+/// Systems that read input and write [`LinearVelocity`] belong to
+/// [`LocomotionSet::Intent`]; move-and-slide and the ground state it produces are
+/// [`LocomotionSet::Integrate`]; anything that must observe the fresh ground
+/// state belongs to [`LocomotionSet::Post`].
+#[derive(SystemSet, Debug, Clone, PartialEq, Eq, Hash)]
+pub enum LocomotionSet {
+    /// Reads input and writes velocity.
+    Intent,
+    /// Runs move-and-slide and updates [`Grounded`].
+    Integrate,
+    /// Reads the state produced by [`LocomotionSet::Integrate`].
+    Post,
+}
+
 /// Plugin for first-person player controller
 pub struct PlayerPlugin;
 
 impl Plugin for PlayerPlugin {
     fn build(&self, app: &mut App) {
+        app.configure_sets(
+            FixedUpdate,
+            (
+                LocomotionSet::Intent,
+                LocomotionSet::Integrate,
+                LocomotionSet::Post,
+            )
+                .chain(),
+        );
+
         if !app.is_plugin_added::<EnhancedInputPlugin>() {
             app.add_plugins(EnhancedInputPlugin);
         }
@@ -46,7 +72,9 @@ impl Plugin for PlayerPlugin {
         app.add_observer(handle_jump_start);
         app.add_observer(handle_jump_end);
 
-        // Fixed update systems for physics
+        // Everything that reads input or writes velocity. The virtual character
+        // step that consumes the velocity runs after this set, and the feedback
+        // systems that read the fresh ground state run after that one.
         app.add_systems(
             FixedUpdate,
             (
@@ -74,11 +102,16 @@ impl Plugin for PlayerPlugin {
                     apply_gravity,
                     apply_velocity,
                     update_collider_height,
-                    emit_player_audio_messages,
                 )
                     .chain(),
             )
-                .chain(),
+                .chain()
+                .in_set(LocomotionSet::Intent),
+        );
+
+        app.add_systems(
+            FixedUpdate,
+            (emit_player_audio_messages).in_set(LocomotionSet::Post),
         );
 
         // Clear look input at end of frame (jump is cleared in FixedUpdate)
